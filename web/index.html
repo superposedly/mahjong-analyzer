@@ -53,6 +53,18 @@ button[aria-pressed=true]{background:#244d3d;color:white;border-color:#244d3d}
 </section>
 </main>
 <script>
+const localServer = ["localhost", "127.0.0.1"].includes(location.hostname);
+if (!localServer) {
+  const script = document.createElement("script");
+  script.src = "./engine.js";
+  window.engineReady = new Promise(resolve => {
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+  });
+  document.head.append(script);
+}
+</script>
+<script>
 "use strict";
 const $ = id => document.getElementById(id);
 const rows = [
@@ -122,12 +134,27 @@ function showChoice(c,title){
   if(!c.improving_draws.length)draws.append(element("span","none"));
   article.append(draws);return article;
 }
+async function analyzeHand(hand, visible, lookahead){
+  if(localServer){
+    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand,visible,lookahead})});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||"Analysis failed.");
+    return data;
+  }
+  const args=["--patterns","demo_patterns.txt","--json","--all","--hand",hand.join(" ")];
+  if(hand.length===13)args.push("--draws");
+  if(visible.length)args.push("--visible",visible.join(" "));
+  if(lookahead)args.push("--lookahead");
+  if(!await window.engineReady)throw Error("Could not load the analyzer. Refresh and try again.");
+  const output=[], errors=[];
+  await createAnalyzer({arguments:args,print:s=>output.push(s),printErr:s=>errors.push(s)});
+  if(!output.length)throw Error(errors.join(" ")||"Analysis failed.");
+  return JSON.parse(output.join("\n"));
+}
 async function requestAnalysis(id){
   try{
-    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hand:state.hand,visible:state.visible,lookahead:$("lookahead").checked})});
-    const data=await response.json();
+    const data=await analyzeHand(state.hand,state.visible,$("lookahead").checked);
     if(id!==generation)return;
-    if(!response.ok)throw Error(data.error||"Analysis failed.");
     $("status").textContent=data.unseen_copies+" unseen copies · "+(data.mode==="draws"?"Draw advice":$("lookahead").checked?"Two-draw discard rankings":"Discard rankings");
     const output=$("results");output.replaceChildren();
     if(data.mode==="draws")output.append(showChoice(data,"Next draw"));
