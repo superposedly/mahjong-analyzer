@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir site
           cp web/index.html site/
-          em++ main.cpp -std=c++17 -O2 -fexceptions --embed-file demo_patterns.txt -sMODULARIZE=1 -sEXPORT_NAME=createAnalyzer -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -o site/engine.js
+          em++ web/engine.cpp --bind --no-entry -std=c++17 -O2 -fexceptions --embed-file demo_patterns.txt -sMODULARIZE=1 -sEXPORT_NAME=createAnalyzer -sALLOW_MEMORY_GROWTH=1 -o site/engine.js
           node web/check.cjs
       - uses: actions/upload-pages-artifact@v3
         with:

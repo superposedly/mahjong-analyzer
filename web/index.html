@@ -58,7 +58,7 @@ if (!localServer) {
   const script = document.createElement("script");
   script.src = "./engine.js";
   window.engineReady = new Promise(resolve => {
-    script.onload = () => resolve(true);
+    script.onload = () => resolve(createAnalyzer());
     script.onerror = () => resolve(false);
   });
   document.head.append(script);
@@ -141,15 +141,11 @@ async function analyzeHand(hand, visible, lookahead){
     if(!response.ok)throw Error(data.error||"Analysis failed.");
     return data;
   }
-  const args=["--patterns","demo_patterns.txt","--json","--all","--hand",hand.join(" ")];
-  if(hand.length===13)args.push("--draws");
-  if(visible.length)args.push("--visible",visible.join(" "));
-  if(lookahead)args.push("--lookahead");
-  if(!await window.engineReady)throw Error("Could not load the analyzer. Refresh and try again.");
-  const output=[], errors=[];
-  await createAnalyzer({arguments:args,print:s=>output.push(s),printErr:s=>errors.push(s)});
-  if(!output.length)throw Error(errors.join(" ")||"Analysis failed.");
-  return JSON.parse(output.join("\n"));
+  const engine = await window.engineReady;
+  if(!engine)throw Error("Could not load the analyzer. Refresh and try again.");
+  const output=engine.analyze(hand.join(" "),visible.join(" "),lookahead);
+  if(output.startsWith("Error:"))throw Error(output);
+  return JSON.parse(output);
 }
 async function requestAnalysis(id){
   try{
