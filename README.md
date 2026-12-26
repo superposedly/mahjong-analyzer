@@ -1,6 +1,10 @@
 # American Mahjong Analyzer
 
-A C++17 command-line tool that analyzes 14-tile American Mahjong hands, ranks discards, and identifies useful draws.
+[**Open the Mahjong Analyzer**](https://superposedly.github.io/mahjong-analyzer/)
+
+Select 13 tiles for draw advice or 14 for discard rankings. Click **Load example** to try it. The C++17 engine runs in your browser through WebAssembly. No installation is required.
+
+The online version uses four demonstration patterns. To use your own pattern file, follow the local setup below.
 
 ## Which Tile Should I Discard?
 
@@ -26,7 +30,7 @@ make
 make test
 ```
 
-## Browser interface
+## Local browser interface (optional)
 
 Requires Python 3 (standard library only) and a C++17 compiler.
 
